@@ -66,7 +66,7 @@ describe('NebimConnectionController', () => {
         UserGroup: 'test',
       };
 
-      mockNebimAPI.checkConnection.mockResolvedValue('');
+      mockNebimAPI.checkConnection.mockResolvedValue({ error: false, token: 'test-token' });
       mockNebimAPI.getUserInfo.mockResolvedValue(userInfo);
 
       await NebimConnectionController.check(mockReq, mockRes);
@@ -77,14 +77,19 @@ describe('NebimConnectionController', () => {
       expect(mockCoreController.response).toHaveBeenCalledWith(mockRes, {
         status: HttpStatusCodes.SUCCESS,
         info: 'Connection to Nebim V3 Integrator is successfully created',
-        content: userInfo,
+        content: { ...userInfo, Token: 'test-token' },
       });
     });
 
     it('should return error when connection check fails', async () => {
       const exception = 'Invalid credentials';
 
-      mockNebimAPI.checkConnection.mockResolvedValue(exception);
+      mockNebimAPI.checkConnection.mockResolvedValue({
+        error: true,
+        message: exception,
+        code: 'NEBIM_EXCEPTION',
+        detail: exception,
+      });
 
       await NebimConnectionController.check(mockReq, mockRes);
 
@@ -93,6 +98,7 @@ describe('NebimConnectionController', () => {
       expect(mockCoreController.response).toHaveBeenCalledWith(mockRes, {
         status: HttpStatusCodes.BAD_REQUEST,
         info: exception,
+        content: { error: { code: 'NEBIM_EXCEPTION', detail: exception } },
       });
     });
 

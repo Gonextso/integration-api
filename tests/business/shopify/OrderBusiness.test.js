@@ -34,7 +34,7 @@ await jest.unstable_mockModule('../../../helpers/ShopifyObjectHelper.js', () => 
   default: mockShopifyObjectHelper,
 }));
 
-await jest.unstable_mockModule('../../../models/db/SuccessOrder.js', () => ({
+await jest.unstable_mockModule('../../../models/db/postgres/SuccessOrder.js', () => ({
   default: mockSuccessOrder,
 }));
 

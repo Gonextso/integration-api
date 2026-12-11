@@ -109,7 +109,19 @@ describe('LogHelper', () => {
       logHelper.error(error);
 
       expect(consoleSpy).toHaveBeenCalled();
-      expect(mockStringHelper.truncateString).toHaveBeenCalled();
+      const logged = consoleSpy.mock.calls[0].at(-1);
+      expect(logged).toContain('Test error');
+      expect(logged).toContain('Error stack trace');
+    });
+
+    it('should truncate GraphQL query on error', () => {
+      const error = new Error('Test error');
+      error.query = 'query { shop { name } }';
+
+      logHelper.error(error);
+
+      expect(consoleSpy).toHaveBeenCalled();
+      expect(mockStringHelper.truncateString).toHaveBeenCalledWith(error.query, 500);
     });
 
     it('should handle error without stack', () => {
