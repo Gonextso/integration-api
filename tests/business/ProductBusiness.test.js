@@ -43,6 +43,41 @@ await jest.unstable_mockModule('../../core/CoreClass.js', () => ({
   default: mockCoreClass,
 }));
 
+await jest.unstable_mockModule('../../business/shopify/FindInStoreBusiness.js', () => ({
+  default: jest.fn(),
+}));
+
+await jest.unstable_mockModule('../../business/shopify/MarketPriceBusiness.js', () => ({
+  default: jest.fn(),
+}));
+
+await jest.unstable_mockModule('../../business/shopify/TranslationBusiness.js', () => ({
+  default: Object.assign(jest.fn(), { KEYS: { TITLE: 'title', BODY: 'body_html' } }),
+}));
+
+await jest.unstable_mockModule('../../apis/ShopifyGqlAPI.js', () => ({
+  default: jest.fn(),
+}));
+
+// ProductBusiness imports Prisma-backed postgres models (directly and via
+// ShopifyGqlAPI -> CoreAPI -> WebRequestHelper -> RequestLog); mock them so
+// the test does not load @prisma/client (no generated client in CI).
+await jest.unstable_mockModule('../../models/db/postgres/Tenant.js', () => ({
+  default: { disableFindInStoreSchedule: jest.fn(), disableMarketSyncSchedule: jest.fn() },
+}));
+
+await jest.unstable_mockModule('../../models/db/postgres/ProductSyncedBatch.js', () => ({
+  default: { create: jest.fn(), update: jest.fn() },
+}));
+
+await jest.unstable_mockModule('../../models/db/postgres/ProductBatchLog.js', () => ({
+  default: { create: jest.fn() },
+}));
+
+await jest.unstable_mockModule('../../models/db/postgres/SyncedBarcode.js', () => ({
+  default: { find: jest.fn() },
+}));
+
 const { default: ProductBusiness } = await import('../../business/ProductBusiness.js');
 
 describe('ProductBusiness', () => {

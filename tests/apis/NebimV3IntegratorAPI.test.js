@@ -86,7 +86,12 @@ describe('NebimV3IntegratorAPI', () => {
         password: 'test',
       });
 
-      expect(result).toBe('Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator');
+      expect(result).toEqual({
+        error: true,
+        message: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+        code: 'VALIDATION',
+        detail: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+      });
     });
 
     it('should return error message when userGroup is missing', async () => {
@@ -96,7 +101,12 @@ describe('NebimV3IntegratorAPI', () => {
         password: 'test',
       });
 
-      expect(result).toBe('Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator');
+      expect(result).toEqual({
+        error: true,
+        message: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+        code: 'VALIDATION',
+        detail: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+      });
     });
 
     it('should return error message when user is missing', async () => {
@@ -106,7 +116,12 @@ describe('NebimV3IntegratorAPI', () => {
         password: 'test',
       });
 
-      expect(result).toBe('Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator');
+      expect(result).toEqual({
+        error: true,
+        message: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+        code: 'VALIDATION',
+        detail: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+      });
     });
 
     it('should return error message when password is missing', async () => {
@@ -116,7 +131,12 @@ describe('NebimV3IntegratorAPI', () => {
         user: 'test',
       });
 
-      expect(result).toBe('Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator');
+      expect(result).toEqual({
+        error: true,
+        message: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+        code: 'VALIDATION',
+        detail: 'Host, UserGroup, User and Password are required to connect to Nebim V3 Integrator',
+      });
     });
 
     it('should return error message when httpRequest returns an error', async () => {
@@ -130,7 +150,13 @@ describe('NebimV3IntegratorAPI', () => {
         password: 'test',
       });
 
-      expect(result).toBe('Network error');
+      expect(result).toEqual({
+        error: true,
+        message: 'Network error',
+        code: 'UNKNOWN',
+        detail: 'Network error',
+      });
+      expect(mockCache.set).not.toHaveBeenCalled();
     });
 
     it('should return exception message when response contains exception', async () => {
@@ -147,7 +173,12 @@ describe('NebimV3IntegratorAPI', () => {
         password: 'test',
       });
 
-      expect(result).toBe('Invalid credentials');
+      expect(result).toEqual({
+        error: true,
+        message: 'Invalid credentials',
+        code: 'NEBIM_EXCEPTION',
+        detail: 'Invalid credentials',
+      });
       expect(mockCache.set).not.toHaveBeenCalled();
     });
 
@@ -166,7 +197,7 @@ describe('NebimV3IntegratorAPI', () => {
         password: 'test',
       });
 
-      expect(result).toBe('');
+      expect(result).toEqual({ error: false, token: mockToken });
       expect(mockHttpRequest.post).toHaveBeenCalledWith(
         'https://test.com/IntegratorService/Connect',
         {
@@ -182,17 +213,44 @@ describe('NebimV3IntegratorAPI', () => {
       }));
     });
 
-    it('should throw error when token is missing in response', async () => {
+    it('should return error when token is missing in response', async () => {
       mockHttpRequest.post.mockResolvedValue({
         data: {},
       });
 
-      await expect(api.checkConnection({
+      const result = await api.checkConnection({
         host: 'https://test.com',
         userGroup: 'test',
         user: 'test',
         password: 'test',
-      })).rejects.toThrow('Something went wrong while connecting Nebim V3 Integrator');
+      });
+
+      expect(result).toEqual({
+        error: true,
+        message: 'Something went wrong while connecting Nebim V3 Integrator',
+        code: 'NEBIM_TOKEN',
+        detail: 'Something went wrong while connecting Nebim V3 Integrator',
+      });
+      expect(mockCache.set).not.toHaveBeenCalled();
+    });
+
+    it('should return session error when only SessionID is returned', async () => {
+      mockHttpRequest.post.mockResolvedValue({
+        data: { SessionID: 'session-123' },
+      });
+
+      const result = await api.checkConnection({
+        host: 'https://test.com',
+        userGroup: 'test',
+        user: 'test',
+        password: 'test',
+      });
+
+      expect(result).toEqual(expect.objectContaining({
+        error: true,
+        code: 'NEBIM_SESSION',
+      }));
+      expect(mockCache.set).not.toHaveBeenCalled();
     });
   });
 

@@ -50,6 +50,7 @@ describe('ShopifyGqlAPI', () => {
 
     api = new ShopifyGqlAPI(mockTenant);
     api.httpRequest = mockHttpRequest;
+    api.logger = { error: jest.fn(), warn2: jest.fn() };
   });
 
   afterEach(() => {
@@ -135,6 +136,11 @@ describe('ShopifyGqlAPI', () => {
       const result = await api.query(query);
 
       expect(result).toEqual(mockErrorResponse.data);
+      expect(api.logger.error).toHaveBeenCalledWith(expect.objectContaining({
+        message: 'GraphQL Errors in query response',
+        graphqlErrors: mockErrorResponse.data.errors,
+        query,
+      }));
     });
   });
 
