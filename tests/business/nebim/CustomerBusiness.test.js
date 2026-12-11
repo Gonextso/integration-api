@@ -40,6 +40,12 @@ await jest.unstable_mockModule('../../../core/CoreClass.js', () => ({
   default: mockCoreClass,
 }));
 
+// CustomerBusiness -> ConsentAuditBusiness imports a Prisma-backed postgres
+// model; mock it so the test does not load @prisma/client.
+await jest.unstable_mockModule('../../../models/db/postgres/CustomerConsentTransferLog.js', () => ({
+  default: { createPending: jest.fn(), complete: jest.fn() },
+}));
+
 const { default: NebimCustomerBusiness } = await import('../../../business/nebim/CustomerBusiness.js');
 
 describe('NebimCustomerBusiness', () => {
@@ -104,6 +110,7 @@ describe('NebimCustomerBusiness', () => {
       expect(mockApi.runProcReturnSingle).toHaveBeenCalledWith('CheckCustomer', {
         Email: email,
         Phone: phone,
+        PhoneType: mockTenant.nebim.customer.phoneType,
       });
       expect(mockApi.getModel).toHaveBeenCalledWith('customer', 'CUST001');
       expect(result).toEqual(mockCustomer);
@@ -128,6 +135,7 @@ describe('NebimCustomerBusiness', () => {
       expect(mockApi.runProcReturnSingle).toHaveBeenCalledWith('CheckCustomer', {
         Email: email,
         Phone: '',
+        PhoneType: mockTenant.nebim.customer.phoneType,
       });
       expect(result).toEqual(mockCustomer);
     });
@@ -151,6 +159,7 @@ describe('NebimCustomerBusiness', () => {
       expect(mockApi.runProcReturnSingle).toHaveBeenCalledWith('CheckCustomer', {
         Email: '',
         Phone: phone,
+        PhoneType: mockTenant.nebim.customer.phoneType,
       });
       expect(result).toEqual(mockCustomer);
     });

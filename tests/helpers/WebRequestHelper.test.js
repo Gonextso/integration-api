@@ -52,6 +52,9 @@ await jest.unstable_mockModule('../../models/db/postgres/RequestLog.js', () => (
 
 const { default: WebRequestHelper, resolveBusinessLayerFromStack } = await import('../../helpers/WebRequestHelper.js');
 
+const DEFAULT_TIMEOUT_MS = 45000;
+const originalHttpTimeout = process.env.HTTP_TIMEOUT_MS;
+
 describe('WebRequestHelper', () => {
   let helper;
   let mockTenant;
@@ -65,12 +68,15 @@ describe('WebRequestHelper', () => {
     mockCLSHelper.get.mockReturnValue('test-trace-id');
     mockStringHelper.generateUUID.mockReturnValue('test-uuid');
     jest.clearAllMocks();
+    delete process.env.HTTP_TIMEOUT_MS;
     helper = new WebRequestHelper(mockTenant);
     helper.logger = mockLogHelper;
   });
 
   afterEach(() => {
     jest.clearAllMocks();
+    if (originalHttpTimeout === undefined) delete process.env.HTTP_TIMEOUT_MS;
+    else process.env.HTTP_TIMEOUT_MS = originalHttpTimeout;
   });
 
   describe('get', () => {
@@ -86,7 +92,7 @@ describe('WebRequestHelper', () => {
       const result = await helper.get(url);
 
       expect(mockStringHelper.generateUUID).toHaveBeenCalled();
-      expect(mockAxios.get).toHaveBeenCalledWith(url);
+      expect(mockAxios.get).toHaveBeenCalledWith(url, { timeout: DEFAULT_TIMEOUT_MS });
       expect(mockLogHelper.info4).toHaveBeenCalled();
       expect(mockLogHelper.info3).toHaveBeenCalled();
       expect(result).toEqual(response);
@@ -108,7 +114,7 @@ describe('WebRequestHelper', () => {
 
       await helper.get(url, config);
 
-      expect(mockAxios.get).toHaveBeenCalledWith(url, config);
+      expect(mockAxios.get).toHaveBeenCalledWith(url, { ...config, timeout: DEFAULT_TIMEOUT_MS });
     });
   });
 
@@ -126,7 +132,7 @@ describe('WebRequestHelper', () => {
       const result = await helper.post(url, data);
 
       expect(mockStringHelper.generateUUID).toHaveBeenCalled();
-      expect(mockAxios.post).toHaveBeenCalledWith(url, data);
+      expect(mockAxios.post).toHaveBeenCalledWith(url, data, { timeout: DEFAULT_TIMEOUT_MS });
       expect(mockLogHelper.info4).toHaveBeenCalled();
       expect(mockLogHelper.info3).toHaveBeenCalled();
       expect(result).toEqual(response);
@@ -147,7 +153,7 @@ describe('WebRequestHelper', () => {
       const result = await helper.gpost(url, data);
 
       expect(mockStringHelper.generateUUID).toHaveBeenCalled();
-      expect(mockAxios.post).toHaveBeenCalledWith(url, data);
+      expect(mockAxios.post).toHaveBeenCalledWith(url, data, { timeout: DEFAULT_TIMEOUT_MS });
       expect(mockLogHelper.info4).toHaveBeenCalled();
       expect(mockLogHelper.info3).toHaveBeenCalled();
       expect(result).toEqual(response);
